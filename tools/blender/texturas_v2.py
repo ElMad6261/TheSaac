@@ -429,11 +429,15 @@ def losas(l, rnd, rmin, tonos, rampa=PIEDRA, pesos=5.0, tierra=0.15, hueco=1.8, 
 
 
 def piso():
-    """Piso del sotano: losas irregulares con el mismo bisel y contraste que las piedras del muro,
-    un tono mas oscuras y mas grandes, con juntas de tierra. 64 x 64, se repite en X y en Y."""
+    """Piso del sotano: losas irregulares, mas suaves que las piedras del muro para que compitan
+    menos con el personaje (ficha Isaac, seccion 5): bisel ancho y poco relieve (nada de brillo
+    marcado por losa), gama de tonos mas angosta y la sombra que bordea cada losa un paso mas clara
+    que el negro del kit, para que el contorno de cada piedra no se vea como una linea casi negra.
+    64 x 64, se repite en X y en Y."""
     rnd = random.Random(11)
     l = Lienzo(64, 64, PIEDRA[2], envolver_x=True)
-    losas(l, rnd, 18, (3, 4, 4, 5, 5), pesos=4.0, tierra=0.06, hueco=1.5, bisel=3.5, relieve=0.9)
+    losas(l, rnd, 18, (3, 3, 4, 4), pesos=4.0, tierra=0.06, hueco=1.5, bisel=5.5, relieve=0.45,
+          juntas=(PIEDRA[1], PIEDRA[2], PIEDRA[2], PIEDRA[1]))
     return l
 
 
