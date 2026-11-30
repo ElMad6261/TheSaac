@@ -43,28 +43,35 @@ ACCION_CAMINAR = "Caminar-loop"   # el sufijo "-loop" hace que Godot la importe 
 ACCION_QUIETO = "Quieto-loop"
 ACCION_HERIDO = "Herido-loop"
 
+# Todas las longitudes (metros) de este bloque estan escaladas x1.4 (ESCALA_CUERPO) respecto a las
+# originales: el cuerpo (torso/brazos/piernas) se estiro x1.4 en isaac.blend en nov 2026 para que se
+# distinga mejor desde la camara (ver claude/animaciones-isaac.md). Los angulos NO se escalan: una
+# rotacion de hombro o de cadera se ve igual sin importar el largo del hueso. Si el modelo se vuelve a
+# reproporcionar, cambiar ESCALA_CUERPO y volver a correr el script en vez de tocar cada numero a mano.
+ESCALA_CUERPO = 1.4
+
 # --- Caminar
-LONG_PASO = 0.12                  # m que avanza el cuerpo en un paso (zancada = 2 x LONG_PASO)
-AGACHE = 0.010                    # cadera mas baja que en reposo: las piernas nunca quedan rectas
-BOTE = {0: -0.002, 3: -0.008, 6: 0.0, 9: 0.003}     # Z de la pelvis: Contacto / Bajo / Pase / Alto
-BALANCEO = 0.006                  # m de vaiven lateral de la pelvis (maximo en los Pase)
+LONG_PASO = 0.12 * ESCALA_CUERPO                  # m que avanza el cuerpo en un paso (zancada = 2 x LONG_PASO)
+AGACHE = 0.010 * ESCALA_CUERPO                    # cadera mas baja que en reposo: las piernas nunca quedan rectas
+BOTE = {0: -0.002 * ESCALA_CUERPO, 3: -0.008 * ESCALA_CUERPO, 6: 0.0, 9: 0.003 * ESCALA_CUERPO}     # Z de la pelvis: Contacto / Bajo / Pase / Alto
+BALANCEO = 0.006 * ESCALA_CUERPO                  # m de vaiven lateral de la pelvis (maximo en los Pase)
 GIRO_CADERA = math.radians(7)     # giro de la cadera en los Contacto
 GIRO_PECHO = math.radians(4)      # giro del pecho, en sentido contrario
 INCLINA_CADERA = math.radians(3)  # inclinacion lateral de la cadera, desfasada 6 fotogramas
 ANG_TALON = math.radians(12)      # punta arriba al apoyar el talon (Contacto)
 ANG_PUNTA = math.radians(10)      # talon arriba al despegar la punta
-ELEVA = (0.014, 0.006, 0.011)     # elevacion del pie: joroba (15), valle (18), joroba (21)
+ELEVA = (0.014 * ESCALA_CUERPO, 0.006 * ESCALA_CUERPO, 0.011 * ESCALA_CUERPO)     # elevacion del pie: joroba (15), valle (18), joroba (21)
 BRAZO = math.radians(24)          # balanceo del hombro
 CODO = math.radians(12)           # balanceo del codo (retrasado 2 fotogramas)
 MANO = math.radians(8)            # balanceo de la mano (retrasada 4 fotogramas)
 
 # --- Quieto (respiracion)
-Q_AGACHE = 0.006
-Q_RESPIRA = 0.003
+Q_AGACHE = 0.006 * ESCALA_CUERPO
+Q_RESPIRA = 0.003 * ESCALA_CUERPO
 Q_PECHO = math.radians(1.5)
 
 # --- Herido (pose de dano: encogido, con los brazos doblados frente al pecho, temblando)
-H_AGACHE = 0.020                  # cuanto baja la cadera (las rodillas se doblan solas por la IK)
+H_AGACHE = 0.020 * ESCALA_CUERPO                  # cuanto baja la cadera (las rodillas se doblan solas por la IK)
 H_ESPALDA = math.radians(10)      # espalda hacia adelante
 H_PECHO = math.radians(16)        # pecho hacia adelante (se suma a la espalda)
 H_BRAZO = math.radians(70)        # el hombro lleva el brazo hacia adelante
@@ -74,9 +81,9 @@ H_MANO = math.radians(25)         # la mano sigue la curva del codo
 H_TIEMBLA = math.radians(3)       # temblor del pecho y de las manos (dos sacudidas por ciclo)
 
 # --- Geometria del pie respecto al tobillo en reposo: (dy hacia atras, dz hacia arriba)
-TALON_REL = (0.063, -0.050)
-BOLA_REL = (-0.099, -0.050)
-PUNTA_REL = (-0.127, -0.048)
+TALON_REL = (0.063 * ESCALA_CUERPO, -0.050 * ESCALA_CUERPO)
+BOLA_REL = (-0.099 * ESCALA_CUERPO, -0.050 * ESCALA_CUERPO)
+PUNTA_REL = (-0.127 * ESCALA_CUERPO, -0.048 * ESCALA_CUERPO)
 
 MARCADORES = ["Contacto izquierdo", "Bajo izquierdo", "Pase izquierdo", "Alto izquierdo",
               "Contacto derecho", "Bajo derecho", "Pase derecho", "Alto derecho",
