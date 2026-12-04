@@ -188,8 +188,9 @@ public partial class PlayerController : CharacterBody3D
 		velocity.Z = horizontal.Z;
 
 		// Cuerpo: una de las 4 direcciones de la pantalla según WASD; parado, de frente a la cámara.
+		// Durante la pose de daño mira de frente pase lo que pase (la pose de daño solo existe de frente).
 		// 1 - e^(-k·dt) da un giro suave que se ve igual a cualquier cantidad de cuadros por segundo.
-		Vector2 bodyDir = moveInput != Vector2.Zero ? Cardinal(moveInput) : Vector2.Down;
+		Vector2 bodyDir = _hurtTime > 0 || moveInput == Vector2.Zero ? Vector2.Down : Cardinal(moveInput);
 		float targetAngle = ScreenAngle(bodyDir);
 		float weight = 1.0f - Mathf.Exp(-TurnSpeed * dt);
 		_model.Rotation = new Vector3(0, Mathf.LerpAngle(_model.Rotation.Y, targetAngle, weight), 0);
@@ -296,7 +297,9 @@ public partial class PlayerController : CharacterBody3D
 		Vector2 source = lookInput != Vector2.Zero ? lookInput
 			: moveInput != Vector2.Zero ? moveInput
 			: Vector2.Down;
-		Vector2 headDir = Cardinal(source);
+		// La pose de daño es solo de frente, como en el original: mientras dura, la cabeza mira hacia
+		// la cámara (igual que con S) aunque se esté apuntando o caminando hacia un lado.
+		Vector2 headDir = _hurtTime > 0 ? Vector2.Down : Cardinal(source);
 
 		float targetAngle = ScreenAngle(headDir);
 
