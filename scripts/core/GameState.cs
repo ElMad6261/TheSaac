@@ -19,6 +19,18 @@ public partial class GameState : Node
 	/// <summary>Semilla con la que se armó el piso actual. 0 = todavía no hay (el próximo piso se arma al azar).</summary>
 	public int Seed { get; private set; }
 
+	/// <summary>Semilla de toda la partida (ver Semilla.cs). De ella salen las de cada piso. 0 = no hay partida.</summary>
+	public uint SemillaPartida { get; private set; }
+
+	/// <summary>Número de piso de la partida: 1 = Basement 1, 2 = Basement 2...</summary>
+	public int Piso { get; private set; } = 1;
+
+	/// <summary>Tope de llaves (el contador del HUD tiene dos cifras).</summary>
+	public const int LlavesMaximas = 99;
+
+	/// <summary>Llaves que lleva Isaac. Abren la puerta del tesoro y los cofres con candado. Pasan de piso a piso.</summary>
+	public int Llaves { get; private set; }
+
 	/// <summary>Bombas con las que Isaac empieza cada partida.</summary>
 	public const int BombasIniciales = 1;
 
@@ -45,7 +57,48 @@ public partial class GameState : Node
 	{
 		CurrentFloor = null;
 		Seed = 0;
+		SemillaPartida = 0;
+		Piso = 1;
 		ReiniciarBombas();
+		PonerLlaves(0);
+	}
+
+	/// <summary>Empieza una partida con esa semilla, desde el piso 1. La llama FloorLoader.</summary>
+	public void EmpezarPartida(uint semilla)
+	{
+		SemillaPartida = semilla;
+		Piso = 1;
+		ReiniciarBombas();
+		PonerLlaves(0);
+	}
+
+	/// <summary>Pasa al piso siguiente (al bajar por la trampilla). Bombas y llaves se conservan.</summary>
+	public void SiguientePiso()
+	{
+		Piso++;
+	}
+
+	/// <summary>Suma llaves (al recoger una) y avisa con GameEvents.KeysChanged.</summary>
+	public void AgregarLlaves(int cantidad)
+	{
+		PonerLlaves(Llaves + cantidad);
+	}
+
+	/// <summary>Gasta una llave. Devuelve false, sin gastar nada, si Isaac no tiene ninguna.</summary>
+	public bool GastarLlave()
+	{
+		if (Llaves <= 0)
+		{
+			return false;
+		}
+		PonerLlaves(Llaves - 1);
+		return true;
+	}
+
+	private void PonerLlaves(int cantidad)
+	{
+		Llaves = Mathf.Clamp(cantidad, 0, LlavesMaximas);
+		GameEvents.Instance?.EmitSignal(GameEvents.SignalName.KeysChanged, Llaves);
 	}
 
 	/// <summary>Suma bombas (al recoger una del piso) y avisa con GameEvents.BombsChanged.</summary>

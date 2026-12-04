@@ -25,17 +25,24 @@ public static class FloorGenerator
 	/// <summary>Genera el mapa del piso. Devuelve null solo si la configuración no permite armar un mapa válido.</summary>
 	public static FloorLayout Generate(FloorConfig config, int seed)
 	{
-		if (config.RoomCount < 3)
+		return Generate(config, seed, config.RoomCount);
+	}
+
+	/// <summary>Igual, pero con una cantidad de salas distinta de la del FloorConfig (crece con el piso).</summary>
+	public static FloorLayout Generate(FloorConfig config, int seed, int roomCount)
+	{
+		if (roomCount < 3)
 		{
 			GD.PushError("FloorGenerator: hacen falta al menos 3 salas (inicio, tesoro y jefe).");
 			return null;
 		}
 
 		// Un solo generador de números al azar por semilla: así los intentos también salen siempre iguales.
-		Random rng = new Random(seed);
+		// Generador propio (Semilla.cs): System.Random no garantiza la misma secuencia entre versiones de .NET.
+		Rng rng = new Rng((uint)seed);
 		for (int attempt = 0; attempt < MaxAttempts; attempt++)
 		{
-			FloorLayout layout = TryGenerate(config, seed, rng);
+			FloorLayout layout = TryGenerate(config, seed, roomCount, rng);
 			if (layout != null)
 			{
 				return layout;
@@ -47,7 +54,7 @@ public static class FloorGenerator
 	}
 
 	// Un intento de armar el mapa. Devuelve null si se atoró o si no hay dos salas sin salida para jefe y tesoro.
-	private static FloorLayout TryGenerate(FloorConfig config, int seed, Random rng)
+	private static FloorLayout TryGenerate(FloorConfig config, int seed, int roomCount, Rng rng)
 	{
 		Vector2I start = config.GridSize / 2;
 		FloorLayout layout = new FloorLayout(seed, start);
@@ -57,7 +64,7 @@ public static class FloorGenerator
 		pending.Enqueue(start);
 		int passes = 0;
 
-		while (layout.Cells.Count < config.RoomCount)
+		while (layout.Cells.Count < roomCount)
 		{
 			if (pending.Count == 0)
 			{
@@ -77,7 +84,7 @@ public static class FloorGenerator
 			Vector2I current = pending.Dequeue();
 			foreach (Vector2I direction in ShuffledDirections(rng))
 			{
-				if (layout.Cells.Count >= config.RoomCount)
+				if (layout.Cells.Count >= roomCount)
 				{
 					break;
 				}
@@ -95,7 +102,7 @@ public static class FloorGenerator
 	}
 
 	// Las reglas del paso 2: dentro de la cuadrícula, libre, que no toque a más de una sala, y tirada al azar.
-	private static bool CanOpenRoom(FloorLayout layout, FloorConfig config, Vector2I cell, Random rng)
+	private static bool CanOpenRoom(FloorLayout layout, FloorConfig config, Vector2I cell, Rng rng)
 	{
 		bool insideGrid = cell.X >= 0 && cell.Y >= 0 && cell.X < config.GridSize.X && cell.Y < config.GridSize.Y;
 		if (!insideGrid || layout.Cells.ContainsKey(cell))
@@ -112,7 +119,7 @@ public static class FloorGenerator
 	}
 
 	// Las 4 direcciones en orden al azar (Fisher-Yates), para que el mapa no crezca siempre hacia el mismo lado.
-	private static Vector2I[] ShuffledDirections(Random rng)
+	private static Vector2I[] ShuffledDirections(Rng rng)
 	{
 		Vector2I[] directions = (Vector2I[])FloorLayout.Directions.Clone();
 		for (int i = directions.Length - 1; i > 0; i--)
@@ -125,7 +132,7 @@ public static class FloorGenerator
 	}
 
 	// Paso 4: de las salas sin salida, el jefe es la más lejana al inicio y el tesoro es otra elegida al azar.
-	private static bool AssignSpecialRooms(FloorLayout layout, Random rng)
+	private static bool AssignSpecialRooms(FloorLayout layout, Rng rng)
 	{
 		Dictionary<Vector2I, int> distances = layout.DistancesFromStart();
 

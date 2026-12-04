@@ -26,8 +26,35 @@ public partial class FloorConfig : Resource
 	/// <summary>Salas que puede usar este piso (varias normales, una de inicio, una de tesoro, una de jefe...).</summary>
 	[Export] public Godot.Collections.Array<RoomData> Rooms { get; set; } = new Godot.Collections.Array<RoomData>();
 
+	/// <summary>Salas del piso 1 sin contar la parte que crece: el original usa 5.</summary>
+	[Export(PropertyHint.Range, "3,20,1")] public int SalasBase { get; set; } = 5;
+
+	/// <summary>Tope de salas por piso (el original usa 20).</summary>
+	[Export(PropertyHint.Range, "3,30,1")] public int SalasMaximas { get; set; } = 20;
+
+	/// <summary>Nombre del piso sin el número: "Basement" → "BASEMENT 1", "BASEMENT 2"...</summary>
+	[Export] public string NombreBase { get; set; } = "Basement";
+
+	/// <summary>La puerta del tesoro necesita una llave (el generador asegura que haya al menos una en el piso).</summary>
+	[Export] public bool TesoroConLlave { get; set; } = true;
+
+	/// <summary>
+	/// Salas del piso N, con la fórmula del original: SalasBase + N·10/3 + (0 o 1), hasta SalasMaximas.
+	/// Piso 1: 8 o 9 salas; piso 2: 11 o 12; piso 3: 15 o 16.
+	/// </summary>
+	public int CantidadSalas(int piso, Rng rng)
+	{
+		return Mathf.Min(SalasMaximas, SalasBase + piso * 10 / 3 + rng.Next(2));
+	}
+
+	/// <summary>Dificultad máxima de las distribuciones del XML para ese piso (el XML usa 0, 1, 5, 10, 15 y 20).</summary>
+	public int DificultadMaxima(int piso)
+	{
+		return piso <= 1 ? 5 : (piso == 2 ? 10 : 20);
+	}
+
 	/// <summary>Elige al azar una sala del tipo pedido. Devuelve null si el piso no tiene ninguna de ese tipo.</summary>
-	public RoomData PickRoom(RoomType type, Random rng)
+	public RoomData PickRoom(RoomType type, Rng rng)
 	{
 		List<RoomData> options = new List<RoomData>();
 		foreach (RoomData room in Rooms)

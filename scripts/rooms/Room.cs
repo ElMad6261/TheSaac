@@ -49,6 +49,19 @@ public partial class Room : Node3D
 	/// <summary>Puerta distinta solo para el vano oeste (por ejemplo puerta_tesoro.tscn). Vacía = se usa DoorScene.</summary>
 	[Export] public PackedScene DoorSceneWest { get; set; }
 
+	/// <summary>Puerta distinta para el vano sur (solo si PuertasEnTodosLosVanos). Vacía = DoorScene.</summary>
+	[Export] public PackedScene DoorSceneSouth { get; set; }
+
+	/// <summary>Puerta distinta para el vano este (solo si PuertasEnTodosLosVanos). Vacía = DoorScene.</summary>
+	[Export] public PackedScene DoorSceneEast { get; set; }
+
+	/// <summary>
+	/// Pone puerta también en los vanos sur y este. En los pisos generados hay un pasillo entre las salas, así
+	/// que la puerta de la otra sala queda lejos: cada sala lleva la suya en cada salida (lo activa FloorLoader).
+	/// En los niveles hechos a mano queda en false: una sola puerta por paso, en el vano norte u oeste.
+	/// </summary>
+	[Export] public bool PuertasEnTodosLosVanos { get; set; }
+
 	[ExportGroup("Al despejar")]
 	/// <summary>Recogible que cae del cielo cuando la sala se despeja (scenes/items/bomba_recogible.tscn). Vacío = nada.</summary>
 	[Export] public PackedScene PremioAlDespejar { get; set; }
@@ -58,7 +71,8 @@ public partial class Room : Node3D
 
 	// Hasta dónde llega una sala para saber si una puerta es suya: su interior más este margen (m).
 	// Alcanza la pared propia y la mitad del hueco de 1 m hacia la sala vecina, donde gira la hoja.
-	private const float MargenPuertas = 1.6f;
+	// En los pisos generados hay un pasillo entre salas y FloorLoader lo agranda para alcanzar la puerta del otro lado.
+	[Export] public float MargenPuertas { get; set; } = 1.6f;
 
 	/// <summary>Mitad del interior de la sala en X y en Z (metros). Sale del tamaño de la caja de "Zona".</summary>
 	public Vector2 HalfSize { get; private set; }
@@ -71,8 +85,8 @@ public partial class Room : Node3D
 		zone.BodyEntered += OnBodyEntered;
 
 		BuildWallCenter("Huecos/Norte", DoorNorth, DoorSceneNorth ?? DoorScene);
-		BuildWallCenter("Huecos/Sur", DoorSouth, null);
-		BuildWallCenter("Huecos/Este", DoorEast, null);
+		BuildWallCenter("Huecos/Sur", DoorSouth, PuertasEnTodosLosVanos ? DoorSceneSouth ?? DoorScene : null);
+		BuildWallCenter("Huecos/Este", DoorEast, PuertasEnTodosLosVanos ? DoorSceneEast ?? DoorScene : null);
 		BuildWallCenter("Huecos/Oeste", DoorWest, DoorSceneWest ?? DoorScene);
 	}
 

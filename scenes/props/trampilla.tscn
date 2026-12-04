@@ -1,0 +1,21 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://assets/blend/trampilla.blend" id="1_modelo"]
+[ext_resource type="Script" path="res://scripts/rooms/Trapdoor.cs" id="2_logica"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_hueco"]
+size = Vector3(0.9, 1, 0.9)
+
+[node name="Trampilla" type="Node3D"]
+script = ExtResource("2_logica")
+
+[node name="Modelo" parent="." instance=ExtResource("1_modelo")]
+
+[node name="Zona" type="Area3D" parent="."]
+collision_layer = 0
+collision_mask = 2
+monitorable = false
+
+[node name="Forma" type="CollisionShape3D" parent="Zona"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, 0)
+shape = SubResource("BoxShape3D_hueco")
