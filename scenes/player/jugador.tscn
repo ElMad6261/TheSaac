@@ -9,6 +9,9 @@
 [ext_resource type="Script" path="res://scripts/player/BombPlacer.cs" id="7_bombas"]
 [ext_resource type="PackedScene" path="res://scenes/items/bomba.tscn" id="8_bomba"]
 [ext_resource type="PackedScene" path="res://scenes/ui/hud.tscn" id="9_hud"]
+[ext_resource type="Script" path="res://scripts/player/SombraContacto.cs" id="10_sombra"]
+[ext_resource type="Script" path="res://scripts/player/CaraIsaac.cs" id="11_cara"]
+[ext_resource type="Texture2D" path="res://assets/texturas/T_Cara_Isaac.png" id="12_atlas"]
 
 [sub_resource type="CapsuleShape3D" id="CapsuleShape3D_cuerpo"]
 radius = 0.35
@@ -22,9 +25,17 @@ script = ExtResource("1_control")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.6, 0)
 shape = SubResource("CapsuleShape3D_cuerpo")
 
+[node name="Sombra" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.02, 0)
+script = ExtResource("10_sombra")
+
 [node name="Modelo" type="Node3D" parent="." unique_id=1365501722]
 
 [node name="Isaac" parent="Modelo" unique_id=1603826718 instance=ExtResource("2_isaac")]
+
+[node name="Cara" type="MeshInstance3D" parent="."]
+script = ExtResource("11_cara")
+Atlas = ExtResource("12_atlas")
 
 [node name="Interactor" type="Node" parent="."]
 script = ExtResource("3_interactor")
