@@ -6,6 +6,9 @@
 [ext_resource type="Texture2D" path="res://assets/ui/corazon_vacio.png" id="4_vacio"]
 [ext_resource type="Texture2D" path="res://assets/ui/icono_bomba.png" id="5_bomba"]
 [ext_resource type="FontFile" path="res://assets/ui/fuente_hud.png" id="6_fuente"]
+[ext_resource type="Texture2D" path="res://assets/ui/icono_llave.png" id="7_llave"]
+[ext_resource type="FontFile" path="res://assets/ui/fuente_pixel.png" id="8_letras"]
+[ext_resource type="Script" path="res://scripts/ui/Minimap.cs" id="9_minimapa"]
 
 [node name="HUD" type="CanvasLayer"]
 script = ExtResource("1_logica")
@@ -52,3 +55,78 @@ theme_override_colors/font_color = Color(1, 1, 1, 1)
 theme_override_fonts/font = ExtResource("6_fuente")
 theme_override_font_sizes/font_size = 12
 text = "01"
+
+[node name="Llaves" type="HBoxContainer" parent="Raiz/Columna"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 1
+
+[node name="Icono" type="TextureRect" parent="Raiz/Columna/Llaves"]
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+texture = ExtResource("7_llave")
+
+[node name="Texto" type="Label" parent="Raiz/Columna/Llaves"]
+layout_mode = 2
+size_flags_vertical = 4
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_fonts/font = ExtResource("6_fuente")
+theme_override_font_sizes/font_size = 12
+text = "00"
+
+[node name="EsquinaMapa" type="Control" parent="."]
+layout_mode = 3
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -16.0
+offset_top = 14.0
+offset_right = -16.0
+offset_bottom = 14.0
+grow_horizontal = 0
+mouse_filter = 2
+
+[node name="Minimapa" type="Control" parent="EsquinaMapa"]
+texture_filter = 1
+layout_mode = 0
+mouse_filter = 2
+script = ExtResource("9_minimapa")
+
+[node name="InfoPiso" type="Label" parent="."]
+texture_filter = 1
+anchors_preset = 2
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 16.0
+offset_top = -38.0
+offset_right = 400.0
+offset_bottom = -14.0
+grow_vertical = 0
+scale = Vector2(3, 3)
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.85, 0.8, 0.75, 0.85)
+theme_override_fonts/font = ExtResource("8_letras")
+theme_override_font_sizes/font_size = 8
+text = ""
+
+[node name="Titulo" type="Label" parent="."]
+texture_filter = 1
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -96.0
+offset_top = 90.0
+offset_right = 96.0
+offset_bottom = 102.0
+grow_horizontal = 2
+pivot_offset = Vector2(96, 6)
+scale = Vector2(5, 5)
+mouse_filter = 2
+theme_override_colors/font_color = Color(1, 0.95, 0.88, 1)
+theme_override_colors/font_outline_color = Color(0.07, 0.05, 0.04, 1)
+theme_override_constants/outline_size = 2
+theme_override_fonts/font = ExtResource("8_letras")
+theme_override_font_sizes/font_size = 8
+horizontal_alignment = 1
+text = ""

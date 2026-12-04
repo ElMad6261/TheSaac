@@ -1,0 +1,152 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/props/Chest.cs" id="1_logica"]
+[ext_resource type="Texture2D" path="res://assets/texturas/T_Madera.png" id="2_madera"]
+[ext_resource type="Texture2D" path="res://assets/texturas/T_Hierro.png" id="3_hierro"]
+[ext_resource type="Texture2D" path="res://assets/texturas/T_Laton.png" id="4_laton"]
+[ext_resource type="Texture2D" path="res://assets/texturas/T_Oro_Tesoro.png" id="5_oro"]
+
+[sub_resource type="StandardMaterial3D" id="Mat_madera"]
+albedo_texture = ExtResource("2_madera")
+uv1_scale = Vector3(1.5, 1.5, 1.5)
+uv1_triplanar = true
+texture_filter = 0
+
+[sub_resource type="StandardMaterial3D" id="Mat_hierro"]
+albedo_texture = ExtResource("3_hierro")
+metallic = 0.4
+roughness = 0.6
+uv1_triplanar = true
+texture_filter = 0
+
+[sub_resource type="StandardMaterial3D" id="Mat_laton"]
+albedo_texture = ExtResource("4_laton")
+metallic = 0.6
+roughness = 0.4
+uv1_triplanar = true
+texture_filter = 0
+
+[sub_resource type="StandardMaterial3D" id="Mat_oro"]
+albedo_texture = ExtResource("5_oro")
+metallic = 0.7
+roughness = 0.35
+uv1_triplanar = true
+texture_filter = 0
+
+[sub_resource type="BoxMesh" id="Box_caja"]
+material = SubResource("Mat_madera")
+size = Vector3(0.7, 0.36, 0.46)
+
+[sub_resource type="BoxMesh" id="Box_tapa"]
+material = SubResource("Mat_madera")
+size = Vector3(0.72, 0.14, 0.48)
+
+[sub_resource type="BoxMesh" id="Box_banda"]
+material = SubResource("Mat_hierro")
+size = Vector3(0.07, 0.37, 0.475)
+
+[sub_resource type="BoxMesh" id="Box_banda_oro"]
+material = SubResource("Mat_oro")
+size = Vector3(0.07, 0.37, 0.475)
+
+[sub_resource type="BoxMesh" id="Box_banda_tapa"]
+material = SubResource("Mat_hierro")
+size = Vector3(0.07, 0.15, 0.495)
+
+[sub_resource type="BoxMesh" id="Box_banda_tapa_oro"]
+material = SubResource("Mat_oro")
+size = Vector3(0.07, 0.15, 0.495)
+
+[sub_resource type="BoxMesh" id="Box_placa"]
+material = SubResource("Mat_laton")
+size = Vector3(0.12, 0.12, 0.03)
+
+[sub_resource type="BoxMesh" id="Box_candado"]
+material = SubResource("Mat_laton")
+size = Vector3(0.17, 0.15, 0.07)
+
+[sub_resource type="TorusMesh" id="Torus_arco"]
+material = SubResource("Mat_hierro")
+inner_radius = 0.045
+outer_radius = 0.07
+
+[sub_resource type="BoxShape3D" id="Shape_cofre"]
+size = Vector3(0.7, 0.5, 0.46)
+
+[sub_resource type="BoxShape3D" id="Shape_zona"]
+size = Vector3(1.0, 0.8, 0.85)
+
+[node name="Cofre" type="Node3D"]
+script = ExtResource("1_logica")
+
+[node name="Cuerpo" type="Node3D" parent="."]
+
+[node name="Caja" type="MeshInstance3D" parent="Cuerpo"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.18, 0)
+mesh = SubResource("Box_caja")
+
+[node name="Tapa" type="Node3D" parent="Cuerpo"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.36, -0.24)
+
+[node name="Malla" type="MeshInstance3D" parent="Cuerpo/Tapa"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.07, 0.24)
+mesh = SubResource("Box_tapa")
+
+[node name="BandaI" type="MeshInstance3D" parent="Cuerpo/Tapa"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.22, 0.07, 0.24)
+mesh = SubResource("Box_banda_tapa")
+
+[node name="BandaD" type="MeshInstance3D" parent="Cuerpo/Tapa"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.22, 0.07, 0.24)
+mesh = SubResource("Box_banda_tapa")
+
+[node name="Herrajes" type="Node3D" parent="Cuerpo"]
+
+[node name="BandaI" type="MeshInstance3D" parent="Cuerpo/Herrajes"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.22, 0.185, 0)
+mesh = SubResource("Box_banda")
+
+[node name="BandaD" type="MeshInstance3D" parent="Cuerpo/Herrajes"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.22, 0.185, 0)
+mesh = SubResource("Box_banda")
+
+[node name="Placa" type="MeshInstance3D" parent="Cuerpo/Herrajes"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.3, 0.235)
+mesh = SubResource("Box_placa")
+
+[node name="HerrajesOro" type="Node3D" parent="Cuerpo"]
+visible = false
+
+[node name="BandaI" type="MeshInstance3D" parent="Cuerpo/HerrajesOro"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.22, 0.185, 0)
+mesh = SubResource("Box_banda_oro")
+
+[node name="BandaD" type="MeshInstance3D" parent="Cuerpo/HerrajesOro"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.22, 0.185, 0)
+mesh = SubResource("Box_banda_oro")
+
+[node name="Candado" type="Node3D" parent="Cuerpo"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.27, 0.25)
+visible = false
+
+[node name="Cuerpo" type="MeshInstance3D" parent="Cuerpo/Candado"]
+mesh = SubResource("Box_candado")
+
+[node name="Arco" type="MeshInstance3D" parent="Cuerpo/Candado"]
+transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, 0, 0.09, 0)
+mesh = SubResource("Torus_arco")
+
+[node name="Colision" type="StaticBody3D" parent="."]
+
+[node name="Forma" type="CollisionShape3D" parent="Colision"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.25, 0)
+shape = SubResource("Shape_cofre")
+
+[node name="Zona" type="Area3D" parent="."]
+collision_layer = 0
+collision_mask = 2
+monitorable = false
+
+[node name="Forma" type="CollisionShape3D" parent="Zona"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.4, 0)
+shape = SubResource("Shape_zona")
