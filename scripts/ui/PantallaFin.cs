@@ -1,8 +1,8 @@
 using Godot;
 
 /// <summary>
-/// Pantalla de fin de partida, con tres textos centrados: título, detalle y pie ("PULSA E PARA...").
-/// Con E (interact) o Enter empieza una partida nueva desde Basement 1. Se usa para las dos formas de terminar:
+/// Pantalla de fin de partida, con tres textos centrados: título, detalle y pie ("PULSA ENTER PARA...").
+/// Con Enter empieza una partida nueva desde Basement 1. Se usa para las dos formas de terminar:
 /// - Al abrir el cofre final del último piso (FloorLoader.FinDePartida): "BASEMENT 2 COMPLETADO", fondo negro.
 /// - Al morir (PlayerHurt.OnMurio): "MORISTE" en rojo, sobre el nivel congelado con el fondo semitransparente.
 ///
@@ -22,7 +22,7 @@ public partial class PantallaFin : CanvasLayer
 	public string Detalle { get; set; } = "";
 
 	/// <summary>Línea de abajo, la que parpadea.</summary>
-	public string Pie { get; set; } = "PULSA E PARA JUGAR OTRA VEZ";
+	public string Pie { get; set; } = "PULSA ENTER PARA JUGAR OTRA VEZ";
 
 	/// <summary>Opacidad del fondo: 1 = negro del todo; menos deja ver el nivel detrás.</summary>
 	public float OpacidadFondo { get; set; } = 1f;
@@ -88,7 +88,7 @@ public partial class PantallaFin : CanvasLayer
 
 	public override void _UnhandledInput(InputEvent evento)
 	{
-		if (_saliendo || !(evento.IsActionPressed("interact") || evento.IsActionPressed("ui_accept")))
+		if (_saliendo || !EsEnter(evento))
 		{
 			return;
 		}
@@ -97,6 +97,13 @@ public partial class PantallaFin : CanvasLayer
 		// esta pantalla desaparece junto con el nivel.
 		GameState.Instance.NewRun();
 		Fundido.Instance.RecargarEscena();
+	}
+
+	// Solo Enter (el normal o el del teclado numérico): con E se podía saltar sin querer al abrir el cofre final.
+	private static bool EsEnter(InputEvent evento)
+	{
+		return evento is InputEventKey tecla && tecla.Pressed && !tecla.Echo
+			&& (tecla.Keycode == Key.Enter || tecla.Keycode == Key.KpEnter);
 	}
 
 	private static Label Texto(string texto, Color color)

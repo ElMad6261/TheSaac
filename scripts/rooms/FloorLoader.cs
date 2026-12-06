@@ -465,7 +465,7 @@ public partial class FloorLoader : Node3D
 		{
 			Titulo = $"{NombrePiso} COMPLETADO",
 			Detalle = $"SEMILLA {Semilla.ACodigo(GameState.Instance.SemillaPartida)}",
-			Pie = "PULSA E PARA JUGAR OTRA VEZ",
+			Pie = "PULSA ENTER PARA JUGAR OTRA VEZ",
 		});
 		Fundido.Instance.Aclarar(0.8f);
 	}

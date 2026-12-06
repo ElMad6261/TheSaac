@@ -99,7 +99,7 @@ public partial class PlayerHurt : Node
 			Titulo = "MORISTE",
 			ColorTitulo = new Color(0.9f, 0.2f, 0.15f),
 			Detalle = semilla != 0 ? $"SEMILLA {Semilla.ACodigo(semilla)}" : "",
-			Pie = "PULSA E PARA REINICIAR",
+			Pie = "PULSA ENTER PARA REINICIAR",
 			OpacidadFondo = 0.75f,
 			SegundosAparecer = 0.5f,
 		});
