@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="FloorConfig" load_steps=7 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/FloorConfig.cs" id="1_config"]
+[ext_resource type="Script" path="res://scripts/data/RoomData.cs" id="2_roomdata"]
+[ext_resource type="Resource" path="res://data/rooms/inicio.tres" id="3_inicio"]
+[ext_resource type="Resource" path="res://data/rooms/tesoro.tres" id="4_tesoro"]
+[ext_resource type="Resource" path="res://data/rooms/jefe.tres" id="5_jefe"]
+[ext_resource type="Resource" path="res://data/rooms/normal.tres" id="6_normal"]
+
+[resource]
+script = ExtResource("1_config")
+FloorName = "Basement 2"
+RoomCount = 8
+GridSize = Vector2i(13, 11)
+SpawnChance = 0.5
+CellSize = Vector2(15, 10)
+Rooms = Array[ExtResource("2_roomdata")]([ExtResource("3_inicio"), ExtResource("4_tesoro"), ExtResource("5_jefe"), ExtResource("6_normal")])
+SalasBase = 5
+SalasMaximas = 20
+Dificultad = 10
+TesoroConLlave = true

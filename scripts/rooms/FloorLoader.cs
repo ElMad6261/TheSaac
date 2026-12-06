@@ -18,11 +18,19 @@ using Godot;
 ///    Si el tesoro va con llave, se asegura que haya al menos una llave en el piso.
 /// 4. FloorShell rellena con piedra todo lo que no es sala, con pasillos entre salas conectadas.
 /// 5. En la sala del jefe va la trampilla; al pisarla (abierta) se baja al siguiente piso con un fundido.
+///    En el último piso de la lista (Basement 2) no hay trampilla: va el cofre final, y al abrirlo sale la
+///    pantalla de fin (PantallaFin.cs).
 /// </summary>
 public partial class FloorLoader : Node3D
 {
-	/// <summary>Datos del piso: data/floors/basement_1.tres.</summary>
-	[Export] public FloorConfig Floor { get; set; }
+	/// <summary>Pisos de la partida, en orden: [basement_1.tres, basement_2.tres]. El último termina el juego.</summary>
+	[Export] public Godot.Collections.Array<FloorConfig> Pisos { get; set; } = new Godot.Collections.Array<FloorConfig>();
+
+	/// <summary>Datos del piso actual (GameState.Piso 1 → Pisos[0]). Null si la lista está vacía.</summary>
+	public FloorConfig Floor => Pisos.Count == 0 ? null : Pisos[Mathf.Clamp(GameState.Instance.Piso - 1, 0, Pisos.Count - 1)];
+
+	/// <summary>True en el último piso de la lista: ahí no hay trampilla sino cofre final.</summary>
+	public bool EsUltimoPiso => GameState.Instance.Piso >= Pisos.Count;
 
 	/// <summary>Código de semilla para jugar una partida concreta ("K3TR 9BWX"). Vacío = la del GameState o una al azar.</summary>
 	[Export] public string CodigoSemilla { get; set; } = "";
@@ -39,8 +47,17 @@ public partial class FloorLoader : Node3D
 	/// <summary>Trampilla al siguiente piso (scenes/props/trampilla.tscn).</summary>
 	[Export] public PackedScene Trampilla { get; set; }
 
-	/// <summary>Segundos del fundido a negro al cambiar de piso.</summary>
-	[Export] public float SegundosFundido { get; set; } = 0.45f;
+	/// <summary>Cofre del final, en la sala del jefe del último piso (scenes/props/cofre.tscn con Final = true).</summary>
+	[Export] public PackedScene CofreFinal { get; set; }
+
+	/// <summary>Segundos que tarda la pantalla en irse a negro mientras Isaac cae por la trampilla.</summary>
+	[Export] public float SegundosFundido { get; set; } = 0.6f;
+
+	/// <summary>Segundos que la pantalla se queda en negro entre un piso y otro.</summary>
+	[Export] public float SegundosEnNegro { get; set; } = 0.5f;
+
+	/// <summary>Segundos que tarda en aclararse la pantalla en el piso nuevo.</summary>
+	[Export] public float SegundosAclarar { get; set; } = 0.8f;
 
 	/// <summary>Se avisa cuando un piso queda armado (el minimapa lo escucha).</summary>
 	public static event Action<FloorLoader> PisoArmado;
@@ -84,8 +101,8 @@ public partial class FloorLoader : Node3D
 		PuertaJefe ??= GD.Load<PackedScene>("res://scenes/props/puerta/puerta_jefe.tscn");
 		PuertaTesoro ??= GD.Load<PackedScene>("res://scenes/props/puerta/puerta_tesoro.tscn");
 		Trampilla ??= GD.Load<PackedScene>("res://scenes/props/trampilla.tscn");
+		CofreFinal ??= GD.Load<PackedScene>("res://scenes/props/cofre.tscn");
 
-		Door.CerradurasActivas = Floor != null && Floor.TesoroConLlave;
 		Door.Resaltar = true;
 		GameEvents.Instance.RoomEntered += OnRoomEntered;
 
@@ -131,9 +148,11 @@ public partial class FloorLoader : Node3D
 	{
 		if (Floor == null)
 		{
-			GD.PushError("FloorLoader: falta asignar el FloorConfig (data/floors/basement_1.tres).");
+			GD.PushError("FloorLoader: la lista Pisos está vacía (data/floors/basement_1.tres, basement_2.tres).");
 			return;
 		}
+		// Las cerraduras del tesoro dependen del piso: se fijan antes de crear las puertas.
+		Door.CerradurasActivas = Floor.TesoroConLlave;
 
 		uint partida = GameState.Instance.SemillaPartida;
 		int piso = GameState.Instance.Piso;
@@ -147,7 +166,7 @@ public partial class FloorLoader : Node3D
 		}
 		Mapa = layout;
 		GameState.Instance.StartFloor(Floor, (int)semillaPiso);
-		NombrePiso = $"{Floor.NombreBase} {piso}".ToUpperInvariant();
+		NombrePiso = Floor.FloorName.ToUpperInvariant();
 
 		// Se quita el piso anterior (RemoveChild primero para que desaparezca en este mismo cuadro).
 		Node3D rooms = GetNode<Node3D>("Salas");
@@ -214,7 +233,7 @@ public partial class FloorLoader : Node3D
 			{
 				Rng rngSala = new Rng(Semilla.Derivar(semillaPiso, celda.X * 64 + celda.Y, "sala"));
 				RoomCatalog.Variante variante = catalogo.Elegir(room.DoorNorth, room.DoorSouth, room.DoorEast, room.DoorWest,
-					Floor.DificultadMaxima(piso), rngSala);
+					Floor.Dificultad, rngSala);
 				if (variante != null)
 				{
 					llaves += RoomPopulator.Llenar(room, variante, rngSala);
@@ -241,12 +260,25 @@ public partial class FloorLoader : Node3D
 			}
 		}
 
-		if (salaJefe != null && Trampilla != null)
+		// En el centro de la sala del jefe: la trampilla al piso siguiente o, en el último piso, el cofre final.
+		if (salaJefe != null)
 		{
-			Node3D trampilla = Trampilla.Instantiate<Node3D>();
-			Node3D punto = salaJefe.GetNodeOrNull<Node3D>("PuntoTrampilla");
-			trampilla.Position = punto?.Position ?? Vector3.Zero;
-			salaJefe.AddChild(trampilla);
+			Vector3 centro = salaJefe.GetNodeOrNull<Node3D>("PuntoTrampilla")?.Position ?? Vector3.Zero;
+			if (!EsUltimoPiso && Trampilla != null)
+			{
+				Node3D trampilla = Trampilla.Instantiate<Node3D>();
+				trampilla.Position = centro;
+				salaJefe.AddChild(trampilla);
+			}
+			else if (EsUltimoPiso && CofreFinal != null)
+			{
+				Chest cofre = CofreFinal.Instantiate<Chest>();
+				cofre.Final = true;
+				cofre.Position = centro;
+				cofre.Scale = Vector3.One * 1.5f;   // más grande que los cofres normales, para que se note
+				cofre.Abierto += FinDePartida;
+				salaJefe.AddChild(cofre);
+			}
 		}
 
 		FloorShell.Construir(macizo, layout, Floor.CellSize, MedioExterior);
@@ -386,8 +418,9 @@ public partial class FloorLoader : Node3D
 		MapaCambio?.Invoke(this);
 	}
 
-	/// <summary>Lo llama la trampilla: Isaac cae por el hueco, fundido a negro y se arma el siguiente piso.</summary>
-	public void BajarDePiso(Node3D trampilla)
+	/// <summary>Lo llama la trampilla: Isaac cae por el hueco, fundido a negro, se arma el siguiente piso y
+	/// la pantalla se vuelve a aclarar mientras aparece el cartel "BASEMENT 2".</summary>
+	public async void BajarDePiso(Node3D trampilla)
 	{
 		if (_bajando)
 		{
@@ -399,34 +432,41 @@ public partial class FloorLoader : Node3D
 		player.ProcessMode = ProcessModeEnum.Disabled;
 		player.Velocity = Vector3.Zero;
 
-		CanvasLayer capa = new CanvasLayer { Layer = 50 };
-		ColorRect negro = new ColorRect
-		{
-			Color = new Color(0, 0, 0, 0),
-			MouseFilter = Control.MouseFilterEnum.Ignore,
-		};
-		negro.SetAnchorsPreset(Control.LayoutPreset.FullRect);
-		capa.AddChild(negro);
-		AddChild(capa);
-
-		// Isaac se mete al hueco: va al centro de la trampilla y baja mientras la pantalla se va a negro.
+		// Isaac se mete al hueco (va al centro de la trampilla y se hunde) y a la vez la pantalla se va a negro.
 		Vector3 hueco = trampilla.GlobalPosition;
-		Tween tween = CreateTween();
-		tween.TweenProperty(player, "global_position", new Vector3(hueco.X, player.GlobalPosition.Y, hueco.Z), 0.15f);
-		tween.TweenProperty(player, "global_position:y", hueco.Y - 1.2f, SegundosFundido);
-		tween.Parallel().TweenProperty(negro, "color:a", 1f, SegundosFundido);
-		tween.TweenCallback(Callable.From(() =>
+		Tween caida = CreateTween();
+		caida.TweenProperty(player, "global_position", new Vector3(hueco.X, player.GlobalPosition.Y, hueco.Z), 0.15f);
+		caida.TweenProperty(player, "global_position:y", hueco.Y - 1.2f, SegundosFundido);
+		Fundido.Instance.Oscurecer(SegundosFundido);   // termina un poco antes que la caída (0.15 s más corta)
+
+		// Se espera a la CAÍDA, no al fundido: si el piso nuevo se arma antes de que termine este tween, su
+		// último paso vuelve a poner a Isaac en la altura del hueco (bajo el piso) y desaparece.
+		await ToSignal(caida, Tween.SignalName.Finished);
+
+		// Con la pantalla en negro se arma el piso nuevo (Build saca el cartel con el nombre del piso).
+		GameState.Instance.SiguientePiso();
+		Build();
+		await ToSignal(GetTree().CreateTimer(SegundosEnNegro), SceneTreeTimer.SignalName.Timeout);
+
+		// Isaac vuelve a moverse recién cuando la pantalla empieza a aclararse.
+		player.ProcessMode = ProcessModeEnum.Inherit;
+		Fundido.Instance.Aclarar(SegundosAclarar);
+		_bajando = false;
+	}
+
+	// Lo avisa el cofre final al abrirse: un momento para ver cómo se abre y sale la pantalla de fin.
+	private async void FinDePartida()
+	{
+		await ToSignal(GetTree().CreateTimer(0.8f), SceneTreeTimer.SignalName.Timeout);
+		GetNode<CharacterBody3D>("Jugador").ProcessMode = ProcessModeEnum.Disabled;
+
+		await ToSignal(Fundido.Instance.Oscurecer(0.8f), Tween.SignalName.Finished);
+		AddChild(new PantallaFin
 		{
-			GameState.Instance.SiguientePiso();
-			Build();
-			player.ProcessMode = ProcessModeEnum.Inherit;
-		}));
-		tween.TweenInterval(0.15f);
-		tween.TweenProperty(negro, "color:a", 0f, SegundosFundido);
-		tween.TweenCallback(Callable.From(() =>
-		{
-			capa.QueueFree();
-			_bajando = false;
-		}));
+			Titulo = $"{NombrePiso} COMPLETADO",
+			Detalle = $"SEMILLA {Semilla.ACodigo(GameState.Instance.SemillaPartida)}",
+			Pie = "PULSA E PARA JUGAR OTRA VEZ",
+		});
+		Fundido.Instance.Aclarar(0.8f);
 	}
 }

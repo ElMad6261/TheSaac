@@ -20,6 +20,13 @@ public partial class Chest : Node3D
 	/// <summary>Semilla del contenido. La pone el generador de salas; 0 = al azar.</summary>
 	[Export] public uint Semilla { get; set; }
 
+	/// <summary>Cofre del final del juego (sala del jefe del último piso): herrajes dorados, sin candado y
+	/// vacío. Al abrirlo solo avisa con la señal Abierto, y FloorLoader muestra la pantalla de fin.</summary>
+	[Export] public bool Final { get; set; }
+
+	/// <summary>La tapa se empezó a abrir.</summary>
+	[Signal] public delegate void AbiertoEventHandler();
+
 	private static readonly PackedScene Llave = GD.Load<PackedScene>("res://scenes/items/llave_recogible.tscn");
 	private static readonly PackedScene Bomba = GD.Load<PackedScene>("res://scenes/items/bomba_recogible.tscn");
 
@@ -28,9 +35,14 @@ public partial class Chest : Node3D
 
 	public override void _Ready()
 	{
+		if (Final)
+		{
+			ConLlave = false;   // el cofre final no pide llave
+		}
+		bool dorado = ConLlave || Final;
 		GetNode<Node3D>("Cuerpo/Candado").Visible = ConLlave;
-		GetNode<Node3D>("Cuerpo/Herrajes").Visible = !ConLlave;
-		GetNode<Node3D>("Cuerpo/HerrajesOro").Visible = ConLlave;
+		GetNode<Node3D>("Cuerpo/Herrajes").Visible = !dorado;
+		GetNode<Node3D>("Cuerpo/HerrajesOro").Visible = dorado;
 		GetNode<Area3D>("Zona").BodyEntered += OnBodyEntered;
 	}
 
@@ -69,7 +81,11 @@ public partial class Chest : Node3D
 			tween.Parallel().TweenProperty(candado, "scale", Vector3.Zero, 0.2f);
 		}
 
-		SoltarContenido();
+		EmitSignal(SignalName.Abierto);
+		if (!Final)
+		{
+			SoltarContenido();
+		}
 	}
 
 	private void SoltarContenido()

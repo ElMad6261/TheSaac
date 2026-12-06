@@ -11,7 +11,7 @@ config_version=5
 [application]
 
 config/name="TheSaac"
-run/main_scene="uid://b23ig80thg75s"
+run/main_scene="res://scenes/rooms/nivel_aleatorio.tscn"
 config/features=PackedStringArray("4.7", "C#", "Forward Plus")
 config/icon="res://icon.svg"
 
@@ -19,6 +19,7 @@ config/icon="res://icon.svg"
 
 GameEvents="*res://scripts/core/GameEvents.cs"
 GameState="*res://scripts/core/GameState.cs"
+Fundido="*res://scripts/core/Fundido.cs"
 
 [display]
 

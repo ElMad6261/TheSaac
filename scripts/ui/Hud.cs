@@ -107,7 +107,8 @@ public partial class Hud : CanvasLayer
 		_titulo.Modulate = Colors.White;
 		_tweenTitulo?.Kill();
 		_tweenTitulo = CreateTween();
-		_tweenTitulo.TweenInterval(1.6f);
+		// Un poco más largo que antes: el cartel sale con la pantalla todavía en negro (Fundido).
+		_tweenTitulo.TweenInterval(2.2f);
 		_tweenTitulo.TweenProperty(_titulo, "modulate:a", 0f, 0.6f);
 	}
 }
