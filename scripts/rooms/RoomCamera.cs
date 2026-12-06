@@ -50,6 +50,7 @@ public partial class RoomCamera : Camera3D
 
 	private Tween _tween;
 	private bool _hasRoom;
+	private Room _actual;
 
 	public override void _Ready()
 	{
@@ -67,8 +68,23 @@ public partial class RoomCamera : Camera3D
 		}
 	}
 
+	/// <summary>La próxima sala aparece de golpe, sin deslizarse (al empezar un piso nuevo).</summary>
+	public void Reiniciar()
+	{
+		_tween?.Kill();
+		_hasRoom = false;
+	}
+
 	private void OnRoomEntered(Room room)
 	{
+		// En los pisos generados la sala se anuncia al empezar a cruzar el pasillo y otra vez al llegar:
+		// la segunda no debe reiniciar el deslizamiento.
+		if (_hasRoom && room == _actual)
+		{
+			return;
+		}
+		_actual = room;
+
 		Vector3 target = PositionFor(room);
 		float targetSize = SizeFor(room);
 		_tween?.Kill();   // si iba a otra sala, se cancela y sale desde donde está

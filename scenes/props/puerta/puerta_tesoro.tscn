@@ -16,6 +16,9 @@ size = Vector3(1.5, 0.2, 0.5)
 [node name="Puerta" type="Node3D" groups=["muros"]]
 script = ExtResource("3_logica")
 AnimacionAbrir = &"Desbloquear"
+CerraduraEnPisosGenerados = true
+ColorSenal = Color(1, 0.8, 0.25, 1)
+Especial = true
 
 [node name="Modelo" parent="." instance=ExtResource("1_modelo")]
 

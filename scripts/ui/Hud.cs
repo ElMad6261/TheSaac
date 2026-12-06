@@ -17,6 +17,10 @@ public partial class Hud : CanvasLayer
 
 	private HBoxContainer _corazones;
 	private Label _bombas;
+	private Label _llaves;
+	private Label _infoPiso;
+	private Label _titulo;
+	private Tween _tweenTitulo;
 
 	public override void _Ready()
 	{
@@ -33,6 +37,14 @@ public partial class Hud : CanvasLayer
 
 		GameEvents.Instance.BombsChanged += MostrarBombas;
 		MostrarBombas(GameState.Instance.Bombas);
+
+		// Llaves y datos del piso (solo en los pisos generados: en los demás niveles el texto queda vacío).
+		_llaves = GetNodeOrNull<Label>("Raiz/Columna/Llaves/Texto");
+		_infoPiso = GetNodeOrNull<Label>("InfoPiso");
+		_titulo = GetNodeOrNull<Label>("Titulo");
+		GameEvents.Instance.KeysChanged += MostrarLlaves;
+		GameEvents.Instance.PisoEmpezado += MostrarPiso;
+		MostrarLlaves(GameState.Instance.Llaves);
 	}
 
 	public override void _ExitTree()
@@ -42,6 +54,8 @@ public partial class Hud : CanvasLayer
 		if (IsInstanceValid(GameEvents.Instance))
 		{
 			GameEvents.Instance.BombsChanged -= MostrarBombas;
+			GameEvents.Instance.KeysChanged -= MostrarLlaves;
+			GameEvents.Instance.PisoEmpezado -= MostrarPiso;
 		}
 	}
 
@@ -67,5 +81,33 @@ public partial class Hud : CanvasLayer
 	private void MostrarBombas(int bombas)
 	{
 		_bombas.Text = bombas.ToString("00");   // siempre dos cifras: 01, 02... como en Isaac
+	}
+
+	private void MostrarLlaves(int llaves)
+	{
+		if (_llaves != null)
+		{
+			_llaves.Text = llaves.ToString("00");
+		}
+	}
+
+	/// <summary>Al empezar un piso: abajo a la izquierda el piso y la semilla; en el centro, el nombre del piso
+	/// un par de segundos (como el cartel de Isaac al bajar).</summary>
+	private void MostrarPiso(string nombre, string codigoSemilla)
+	{
+		if (_infoPiso != null)
+		{
+			_infoPiso.Text = $"{nombre}   SEMILLA {codigoSemilla}";
+		}
+		if (_titulo == null)
+		{
+			return;
+		}
+		_titulo.Text = nombre;
+		_titulo.Modulate = Colors.White;
+		_tweenTitulo?.Kill();
+		_tweenTitulo = CreateTween();
+		_tweenTitulo.TweenInterval(1.6f);
+		_tweenTitulo.TweenProperty(_titulo, "modulate:a", 0f, 0.6f);
 	}
 }

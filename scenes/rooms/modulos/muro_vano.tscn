@@ -53,7 +53,4 @@ shape = SubResource("BoxShape3D_umbral")
 [node name="Cornisa_B" parent="cornisa" index="1" unique_id=1735145391]
 visible = false
 
-[node name="Cornisa_C" parent="cornisa" index="2" unique_id=1002655752]
-visible = false
-
 [editable path="cornisa"]

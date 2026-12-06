@@ -24,6 +24,14 @@ public partial class GameEvents : Node
 	[Signal]
 	public delegate void BombsChangedEventHandler(int bombas);
 
+	/// <summary>Cambió la cantidad de llaves de Isaac (recogió una o la gastó en una puerta o un cofre).</summary>
+	[Signal]
+	public delegate void KeysChangedEventHandler(int llaves);
+
+	/// <summary>Empezó un piso generado: su nombre ("BASEMENT 2") y el código de semilla de la partida.</summary>
+	[Signal]
+	public delegate void PisoEmpezadoEventHandler(string nombre, string codigoSemilla);
+
 	public override void _EnterTree()
 	{
 		Instance = this;
