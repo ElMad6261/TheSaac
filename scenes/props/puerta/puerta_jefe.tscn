@@ -15,6 +15,8 @@ size = Vector3(1.5, 0.2, 0.5)
 
 [node name="Puerta" type="Node3D" groups=["muros"]]
 script = ExtResource("3_logica")
+ColorSenal = Color(1, 0.22, 0.15, 1)
+Especial = true
 
 [node name="Modelo" parent="." instance=ExtResource("1_modelo")]
 
