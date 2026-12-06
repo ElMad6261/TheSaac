@@ -61,12 +61,28 @@ public partial class KeyPickup : Area3D, IDrop
 		{
 			return _mallaLlave;
 		}
-		Node puerta = GD.Load<PackedScene>("res://assets/blend/puerta_tesoro.blend").Instantiate();
-		if (puerta.FindChild("Puerta_Llave", true, false) is MeshInstance3D llave)
+		// Se lee la malla del nodo "Puerta_Llave" directamente de los datos de la escena (SceneState), sin
+		// instanciar la puerta entera: instanciarla y luego borrarla con Free() daba el error
+		// "Attempting to use an uninitialized RID" al armar el piso.
+		SceneState escena = GD.Load<PackedScene>("res://assets/blend/puerta_tesoro.blend").GetState();
+		for (int nodo = 0; nodo < escena.GetNodeCount(); nodo++)
 		{
-			_mallaLlave = llave.Mesh;
+			if (escena.GetNodeName(nodo) != "Puerta_Llave")
+			{
+				continue;
+			}
+			for (int p = 0; p < escena.GetNodePropertyCount(nodo); p++)
+			{
+				if (escena.GetNodePropertyName(nodo, p) == "mesh")
+				{
+					_mallaLlave = escena.GetNodePropertyValue(nodo, p).As<Mesh>();
+				}
+			}
 		}
-		puerta.Free();
+		if (_mallaLlave == null)
+		{
+			GD.PushWarning("KeyPickup: no se encontró la malla Puerta_Llave en puerta_tesoro.blend.");
+		}
 		return _mallaLlave;
 	}
 

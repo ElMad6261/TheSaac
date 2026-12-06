@@ -84,16 +84,22 @@ public partial class Room : Node3D
 		HalfSize = new Vector2(box.Size.X, box.Size.Z) / 2;
 		zone.BodyEntered += OnBodyEntered;
 
-		BuildWallCenter("Huecos/Norte", DoorNorth, DoorSceneNorth ?? DoorScene);
-		BuildWallCenter("Huecos/Sur", DoorSouth, PuertasEnTodosLosVanos ? DoorSceneSouth ?? DoorScene : null);
-		BuildWallCenter("Huecos/Este", DoorEast, PuertasEnTodosLosVanos ? DoorSceneEast ?? DoorScene : null);
-		BuildWallCenter("Huecos/Oeste", DoorWest, DoorSceneWest ?? DoorScene);
+		// En los pisos generados cada paso tiene una puerta en cada punta del pasillo, pero se comportan como
+		// UNA sola puerta que abre hacia la sala del sur o del este: la del vano norte/oeste abre hacia dentro
+		// de su sala (se ve la hoja abierta) y la del vano sur/este abre hacia afuera, al pasillo, que tapa el
+		// marco oscuro de la cámara (desde esa sala se ve que la puerta se aleja). Así nunca se ven abiertas
+		// "para los dos lados".
+		BuildWallCenter("Huecos/Norte", DoorNorth, DoorSceneNorth ?? DoorScene, abreHaciaDentro: true);
+		BuildWallCenter("Huecos/Sur", DoorSouth, PuertasEnTodosLosVanos ? DoorSceneSouth ?? DoorScene : null, abreHaciaDentro: false);
+		BuildWallCenter("Huecos/Este", DoorEast, PuertasEnTodosLosVanos ? DoorSceneEast ?? DoorScene : null, abreHaciaDentro: false);
+		BuildWallCenter("Huecos/Oeste", DoorWest, DoorSceneWest ?? DoorScene, abreHaciaDentro: true);
 	}
 
 	/// <summary>Pone un vano o un muro sólido en el centro de una pared y, si toca, la puerta dentro del vano.
 	/// Si la escena no tiene ese marcador (por ejemplo, una sala graybox), no hace nada.
-	/// doorScene = la puerta que va en ese vano, o null si ese lado no lleva puerta (sur y este).</summary>
-	private void BuildWallCenter(string markerPath, bool hasNeighbor, PackedScene doorScene)
+	/// doorScene = la puerta que va en ese vano, o null si ese lado no lleva puerta (sur y este).
+	/// abreHaciaDentro = en los pisos generados, la hoja abre hacia dentro de esta sala (vanos norte y oeste).</summary>
+	private void BuildWallCenter(string markerPath, bool hasNeighbor, PackedScene doorScene, bool abreHaciaDentro)
 	{
 		Node3D marker = GetNodeOrNull<Node3D>(markerPath);
 		PackedScene module = hasNeighbor ? DoorwayScene : SolidWallScene;
@@ -108,7 +114,13 @@ public partial class Room : Node3D
 		// El -Z del marcador apunta hacia afuera de la sala, que es hacia donde gira la hoja.
 		if (hasNeighbor && doorScene != null)
 		{
-			marker.AddChild(doorScene.Instantiate());
+			Node3D puerta = doorScene.Instantiate<Node3D>();
+			// Puerta girada 180° = la hoja abre hacia dentro de la sala en vez de hacia el pasillo.
+			if (PuertasEnTodosLosVanos && abreHaciaDentro)
+			{
+				puerta.RotateY(Mathf.Pi);
+			}
+			marker.AddChild(puerta);
 		}
 	}
 

@@ -32,12 +32,12 @@ public partial class Door : Node3D
 
 	/// <summary>
 	/// Lo pone FloorLoader en los pisos generados: cada puerta lleva una luz de su color en el lado de la sala
-	/// y un umbral en el piso, para que se vea la salida aunque la puerta quede de canto (este/oeste) o escondida
+	/// y un resplandor en el piso, para que se vea la salida aunque la puerta quede de canto (este/oeste) o escondida
 	/// por la cámara (sur). En los niveles hechos a mano no se agrega nada.
 	/// </summary>
 	public static bool Resaltar { get; set; }
 
-	/// <summary>Color de la luz y del umbral: cálido en la normal, rojo en la del jefe, dorado en la del tesoro.</summary>
+	/// <summary>Color de la luz y del resplandor: cálido en la normal, rojo en la del jefe, dorado en la del tesoro.</summary>
 	[Export] public Color ColorSenal { get; set; } = new Color(1f, 0.68f, 0.4f);
 
 	/// <summary>Puerta especial (jefe, tesoro): su luz late despacio para llamar la atención.</summary>
@@ -90,7 +90,7 @@ public partial class Door : Node3D
 		_luz.LightEnergy = _energiaLuz * (1f + amplitud * Mathf.Sin(_tiempo * 3f));
 	}
 
-	// Luz y umbral del lado de la sala (+Z local; el -Z apunta hacia afuera, al pasillo). Cuelgan del marcador
+	// Luz y resplandor del lado de la sala (+Z local; el -Z apunta hacia afuera, al pasillo). Cuelgan del marcador
 	// del vano y no de la puerta, porque la cámara esconde la puerta del muro sur y estos tienen que seguir viéndose.
 	private void CrearSenal()
 	{
@@ -100,47 +100,67 @@ public partial class Door : Node3D
 			return;
 		}
 
-		_energiaLuz = Especial ? 1.5f : 1.2f;
+		// Luces tenues: es un sótano. (Antes 1.5 / 1.2 de energía y 3.2 / 2.6 m de alcance.)
+		_energiaLuz = Especial ? 0.9f : 0.6f;
 		_luz = new OmniLight3D
 		{
 			Name = "LuzPuerta",
 			Position = new Vector3(0, 1.1f, 0.7f),
 			LightColor = ColorSenal,
 			LightEnergy = _energiaLuz,
-			OmniRange = Especial ? 3.2f : 2.6f,
+			OmniRange = Especial ? 2.2f : 1.8f,
 			OmniAttenuation = 1.4f,
 			ShadowEnabled = false,
 		};
 		marcador.AddChild(_luz);
 
-		// Umbral: una franja de color en el piso, delante del vano, que dibuja la salida desde cualquier lado.
-		Color piso = ColorSenal.Darkened(Especial ? 0.55f : 0.62f);
+		// Resplandor en el piso: la luz de la puerta "derramada" hacia la sala, fuerte junto al vano y
+		// desvaneciéndose hacia adentro. Marca la salida desde cualquier lado (también las de los costados,
+		// que se ven de canto, y la del sur, que la cámara esconde) sin parecer un objeto suelto en el piso.
 		marcador.AddChild(new MeshInstance3D
 		{
-			Name = "Umbral",
-			// Empieza en la cara de adentro del muro (0.25 m) y entra 0.6 m en la sala.
-			Mesh = new PlaneMesh { Size = new Vector2(1.6f, 0.6f) },
-			Position = new Vector3(0, 0.008f, 0.55f),
-			MaterialOverride = new StandardMaterial3D
-			{
-				AlbedoColor = piso,
-				ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded,
-			},
+			Name = "Resplandor",
+			Mesh = CrearResplandor(Especial ? 0.3f : 0.18f),
+			Position = new Vector3(0, 0.01f, 0),
 			CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
 		});
-		// Borde claro del umbral, del lado de la sala.
-		marcador.AddChild(new MeshInstance3D
+	}
+
+	// Trapecio en el piso, del ancho del vano junto al muro (cara de adentro, z = 0.25) y más ancho hacia la
+	// sala. La transparencia va por color de vértice: un StandardMaterial3D con textura de canal alfa no se
+	// dibujaba bien en este proyecto (ver CLAUDE.md), el color por vértice sí.
+	private ArrayMesh CrearResplandor(float alfaJuntoAlMuro)
+	{
+		const float cerca = 0.25f, lejos = 1.0f;      // de la cara de adentro del muro hasta 0.75 m dentro de la sala
+		const float anchoCerca = 0.75f, anchoLejos = 0.95f;   // mitades del ancho
+		Color fuerte = new Color(ColorSenal, alfaJuntoAlMuro);
+		Color nada = new Color(ColorSenal, 0f);
+
+		SurfaceTool st = new SurfaceTool();
+		st.Begin(Mesh.PrimitiveType.Triangles);
+		void Vertice(float x, float z, Color color)
 		{
-			Name = "UmbralBorde",
-			Mesh = new PlaneMesh { Size = new Vector2(1.6f, 0.06f) },
-			Position = new Vector3(0, 0.009f, 0.85f),
-			MaterialOverride = new StandardMaterial3D
-			{
-				AlbedoColor = ColorSenal.Lightened(0.1f),
-				ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded,
-			},
-			CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
+			st.SetNormal(Vector3.Up);   // SurfaceTool pide color y normal antes de cada vértice
+			st.SetColor(color);
+			st.AddVertex(new Vector3(x, 0, z));
+		}
+		// Dos triángulos: (cerca izq, lejos izq, lejos der) y (cerca izq, lejos der, cerca der).
+		Vertice(-anchoCerca, cerca, fuerte);
+		Vertice(-anchoLejos, lejos, nada);
+		Vertice(anchoLejos, lejos, nada);
+		Vertice(-anchoCerca, cerca, fuerte);
+		Vertice(anchoLejos, lejos, nada);
+		Vertice(anchoCerca, cerca, fuerte);
+
+		ArrayMesh malla = st.Commit();
+		malla.SurfaceSetMaterial(0, new StandardMaterial3D
+		{
+			VertexColorUseAsAlbedo = true,
+			Transparency = BaseMaterial3D.TransparencyEnum.Alpha,
+			ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded,
+			CullMode = BaseMaterial3D.CullModeEnum.Disabled,   // se ve sin importar el orden de los vértices
 		});
+		return malla;
 	}
 
 	// Zona alrededor de la puerta (de los dos lados) donde Isaac la toca para abrirla con una llave.

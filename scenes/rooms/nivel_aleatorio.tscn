@@ -4,6 +4,8 @@
 [ext_resource type="Resource" path="res://data/floors/basement_1.tres" id="2_piso"]
 [ext_resource type="PackedScene" path="res://scenes/player/jugador.tscn" id="3_jugador"]
 [ext_resource type="Script" path="res://scripts/rooms/RoomCamera.cs" id="4_camara"]
+[ext_resource type="Script" path="res://scripts/data/FloorConfig.cs" id="5_config"]
+[ext_resource type="Resource" path="res://data/floors/basement_2.tres" id="6_piso2"]
 
 [sub_resource type="Environment" id="Environment_sotano"]
 background_mode = 1
@@ -15,7 +17,7 @@ tonemap_mode = 2
 
 [node name="NivelAleatorio" type="Node3D"]
 script = ExtResource("1_loader")
-Floor = ExtResource("2_piso")
+Pisos = Array[ExtResource("5_config")]([ExtResource("2_piso"), ExtResource("6_piso2")])
 
 [node name="Entorno" type="WorldEnvironment" parent="."]
 environment = SubResource("Environment_sotano")
