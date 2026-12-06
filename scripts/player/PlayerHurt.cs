@@ -5,8 +5,8 @@ using Godot;
 /// (HealthComponent), que es quien lleva la cuenta y la invulnerabilidad. Aquí solo va lo propio del jugador:
 /// - Al recibir el golpe entra en la pose de daño (PlayerController.MostrarHerido) y se pone rojo un instante.
 /// - Cuando termina la pose y mientras siga invulnerable, el modelo parpadea.
-/// - Si la vida llega a cero, se reintenta el nivel: se recarga la escena y las bombas vuelven a las del inicio.
-///   GameState conserva el piso y la semilla, así que sale el mismo mapa.
+/// - Si la vida llega a cero, Isaac se queda quieto y aparece la pantalla "MORISTE" (PantallaFin) encima del
+///   nivel. Con E empieza una partida nueva (Basement 1, semilla nueva, sin llaves, bombas iniciales).
 /// </summary>
 public partial class PlayerHurt : Node
 {
@@ -22,6 +22,7 @@ public partial class PlayerHurt : Node
 	private StandardMaterial3D _rojo;   // capa roja encima del modelo: su transparencia hace el destello
 	private double _pose;               // segundos que le quedan a la pose de daño
 	private double _reloj;
+	private bool _muerto;               // para no abrir la pantalla de muerte dos veces
 
 	public override void _Ready()
 	{
@@ -75,10 +76,32 @@ public partial class PlayerHurt : Node
 		_control.MostrarHerido(SegundosPose);
 	}
 
-	private void OnMurio()
+	private async void OnMurio()
 	{
-		GameState.Instance.ReiniciarBombas();
-		// Diferido: la escena no se puede recargar a la mitad de un fotograma (la explosión sigue corriendo).
-		GetTree().CallDeferred(SceneTree.MethodName.ReloadCurrentScene);
+		if (_muerto)
+		{
+			return;
+		}
+		_muerto = true;
+
+		// Isaac deja de moverse (y de recibir golpes). Se espera un momento para que se vea la pose de daño.
+		Node escena = GetTree().CurrentScene;
+		// Diferido: el golpe puede llegar en plena física (pinchos, explosión), y ahí no se desactiva un cuerpo.
+		_control.SetDeferred(Node.PropertyName.ProcessMode, (int)ProcessModeEnum.Disabled);
+		await ToSignal(GetTree().CreateTimer(0.6f), SceneTreeTimer.SignalName.Timeout);
+
+		// Pantalla de muerte encima del nivel congelado (el fondo es semitransparente).
+		// Como en Isaac, morir termina la partida: con E se empieza de nuevo desde Basement 1 (PantallaFin
+		// llama a GameState.NewRun), así no se pueden juntar llaves muriendo a propósito.
+		uint semilla = GameState.Instance.SemillaPartida;
+		escena.AddChild(new PantallaFin
+		{
+			Titulo = "MORISTE",
+			ColorTitulo = new Color(0.9f, 0.2f, 0.15f),
+			Detalle = semilla != 0 ? $"SEMILLA {Semilla.ACodigo(semilla)}" : "",
+			Pie = "PULSA E PARA REINICIAR",
+			OpacidadFondo = 0.75f,
+			SegundosAparecer = 0.5f,
+		});
 	}
 }

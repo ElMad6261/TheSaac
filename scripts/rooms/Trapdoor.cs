@@ -110,7 +110,10 @@ public partial class Trapdoor : Node3D
 			return;
 		}
 		_usada = true;
-		FloorLoader cargador = GetTree().CurrentScene as FloorLoader;
-		cargador?.BajarDePiso(this);
+		// Diferido: BodyEntered llega en plena física, y BajarDePiso desactiva a Isaac (eso no se puede ahí).
+		if (GetTree().CurrentScene is FloorLoader cargador)
+		{
+			Callable.From(() => cargador.BajarDePiso(this)).CallDeferred();
+		}
 	}
 }

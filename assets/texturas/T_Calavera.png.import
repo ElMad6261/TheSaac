@@ -3,20 +3,19 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://n3x2s7sv7jk7"
-path.s3tc="res://.godot/imported/T_Calavera.png-0e1576e8cb9e82322709922154f1b9c9.s3tc.ctex"
+path="res://.godot/imported/T_Calavera.png-0e1576e8cb9e82322709922154f1b9c9.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
-"vram_texture": true
+"vram_texture": false
 }
 
 [deps]
 
 source_file="res://assets/texturas/T_Calavera.png"
-dest_files=["res://.godot/imported/T_Calavera.png-0e1576e8cb9e82322709922154f1b9c9.s3tc.ctex"]
+dest_files=["res://.godot/imported/T_Calavera.png-0e1576e8cb9e82322709922154f1b9c9.ctex"]
 
 [params]
 
-compress/mode=2
+compress/mode=0
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
