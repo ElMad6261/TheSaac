@@ -17,5 +17,5 @@ CellSize = Vector2(15, 10)
 Rooms = Array[ExtResource("2_roomdata")]([ExtResource("3_inicio"), ExtResource("4_tesoro"), ExtResource("5_jefe"), ExtResource("6_normal")])
 SalasBase = 5
 SalasMaximas = 20
-NombreBase = "Basement"
+Dificultad = 5
 TesoroConLlave = true
